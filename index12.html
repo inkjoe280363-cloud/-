@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top">
+  </head>
+  <body>
+    <!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>สแกนหน้า + คำนวน BMI</title>
+  <style>
+    body { font-family: sans-serif; max-width: 500px; margin: auto; }
+    video, canvas { width: 100%; border-radius: 10px; }
+    #result { margin-top: 20px; padding: 15px; background: #f5f5f5; border-radius: 10px; }
+  </style>
+</head>
+<body>
+
+<h2>📸 ระบบสแกนหน้า (Face Detection)</h2>
+
+<video id="video" autoplay></video>
+<canvas id="canvas"></canvas>
+<button onclick="capture()">สแกนใบหน้า</button>
+
+<p id="faceStatus"></p>
+
+<hr>
+
+<h2>⚖ คำนวนค่า BMI</h2>
+
+น้ำหนัก (กก.):  
+<input type="number" id="w"><br><br>
+
+ส่วนสูง (ซม.):  
+<input type="number" id="h"><br><br>
+
+<button onclick="getBMI()">คำนวน BMI</button>
+
+<div id="result"></div>
+
+<script>
+// เปิดกล้อง
+navigator.mediaDevices.getUserMedia({ video: true })
+.then(stream => {
+  document.getElementById('video').srcObject = stream;
+});
+
+// ฟังก์ชันจับภาพ
+function capture() {
+  var video = document.getElementById("video");
+  var canvas = document.getElementById("canvas");
+  var ctx = canvas.getContext("2d");
+
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  ctx.drawImage(video, 0, 0);
+
+  detectFace();
+}
+
+// ตรวจจับใบหน้าแบบง่าย (ตรวจจุดตา/ปาก)
+function detectFace() {
+  const canvas = document.getElementById("canvas");
+  const ctx = canvas.getContext("2d");
+
+  // ใช้ FaceDetector (เบราว์เซอร์สมัยใหม่รองรับ)
+  const faceDetector = new FaceDetector({ fastMode: true });
+
+  faceDetector.detect(canvas)
+    .then(faces => {
+      if (faces.length > 0) {
+        document.getElementById("faceStatus").innerHTML = "<b style='color:green;'>พบใบหน้า ✔</b>";
+      } else {
+        document.getElementById("faceStatus").innerHTML = "<b style='color:red;'>ไม่พบใบหน้า ✘</b>";
+      }
+    })
+    .catch(err => {
+      document.getElementById("faceStatus").innerText = "เบราว์เซอร์ไม่รองรับ FaceDetector";
+    });
+}
+
+// เรียก Apps Script เพื่อคำนวน BMI
+function getBMI() {
+  var weight = Number(document.getElementById("w").value);
+  var height = Number(document.getElementById("h").value);
+
+  google.script.run.withSuccessHandler(showBMI).calcBMI(weight, height);
+}
+
+function showBMI(data) {
+  document.getElementById("result").innerHTML =
+    "<h3>BMI = " + data.bmi + "</h3>" +
+    "<p>อยู่ในเกณฑ์: <b>" + data.status + "</b></p>";
+}
+</script>
+
+</body>
+</html><!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>สแกนหน้า + คำนวน BMI + บันทึกลงชีต</title>
+  <style>
+    body { font-family: sans-serif; max-width: 500px; margin: auto; }
+    video, canvas { width: 100%; border-radius: 10px; }
+    #result { margin-top: 20px; padding: 15px; background: #f5f5f5; border-radius: 10px; }
+  </style>
+</head>
+<body>
+
+<h2>📸 ระบบสแกนหน้า</h2>
+<video id="video" autoplay></video>
+<canvas id="canvas"></canvas>
+<button onclick="capture()">สแกนใบหน้า</button>
+
+<p id="faceStatus"></p>
+
+<hr>
+
+<h2>⚖ คำนวน BMI</h2>
+น้ำหนัก (กก.):  
+<input type="number" id="w"><br><br>
+ส่วนสูง (ซม.):  
+<input type="number" id="h"><br><br>
+<button onclick="getBMI()">คำนวน BMI</button>
+
+<div id="result"></div>
+
+<script>
+let faceFound = false;
+
+// เปิดกล้อง
+navigator.mediaDevices.getUserMedia({ video: true })
+.then(stream => {
+  document.getElementById('video').srcObject = stream;
+});
+
+// จับภาพ
+function capture() {
+  var video = document.getElementById("video");
+  var canvas = document.getElementById("canvas");
+  var ctx = canvas.getContext("2d");
+
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  ctx.drawImage(video, 0, 0);
+
+  detectFace();
+}
+
+// ตรวจจับใบหน้า
+function detectFace() {
+  const canvas = document.getElementById("canvas");
+
+  const detector = new FaceDetector({ fastMode: true });
+
+  detector.detect(canvas)
+    .then(faces => {
+      if (faces.length > 0) {
+        faceFound = true;
+        document.getElementById("faceStatus").innerHTML = "<b style='color:green;'>พบใบหน้า ✔</b>";
+      } else {
+        faceFound = false;
+        document.getElementById("faceStatus").innerHTML = "<b style='color:red;'>ไม่พบใบหน้า ✘</b>";
+      }
+    })
+    .catch(err => {
+      faceFound = false;
+      document.getElementById("faceStatus").innerHTML =
+        "เบราว์เซอร์ไม่รองรับ FaceDetector";
+    });
+}
+
+// ส่งข้อมูลไป Apps Script
+function getBMI() {
+  var weight = Number(document.getElementById("w").value);
+  var height = Number(document.getElementById("h").value);
+
+  google.script.run.withSuccessHandler(showBMI)
+    .calcBMI(weight, height, faceFound ? "พบใบหน้า" : "ไม่พบใบหน้า");
+}
+
+function showBMI(data) {
+  document.getElementById("result").innerHTML =
+    "<h3>BMI = " + data.bmi + "</h3>" +
+    "<p>อยู่ในเกณฑ์: <b>" + data.status + "</b></p>" +
+    "<p style='color:blue;'>✔ บันทึกข้อมูลลง Google Sheet เรียบร้อย</p>";
+}
+</script>
+
+</body>
+</html>
+  </body>
+</html>
